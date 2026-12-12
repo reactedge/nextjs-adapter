@@ -7,10 +7,6 @@ const pkg = require("../package.json");
 test("all exports resolve to compiled JavaScript with declarations", () => {
     for (const [key, entry] of Object.entries(pkg.exports)) {
         const resolved = require.resolve(pkg.name + key.slice(1));
-        if (key === "./theme.css") {
-            assert.equal(resolved, path.resolve(__dirname, "..", entry));
-            continue;
-        }
         assert.equal(resolved, path.resolve(__dirname, "..", entry.default));
         assert.match(resolved, /\.js$/);
         assert.ok(fs.existsSync(resolved.replace(/\.js$/, ".d.ts")));

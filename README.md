@@ -46,7 +46,7 @@ The adapter passes container, contract, bootstrap, runtime and hydrate to Widget
 
 ## Widget integrations
 
-The optional integrations entry point owns the widget-specific runtime and Shadow DOM rules. The optional theme owns the page CSS. The shared renderer reads the manifest, resolves SSR and release assets, then calls the widget once. It has no list of services, API keys or theme selectors.
+The optional integrations entry point owns the widget-specific runtime and Shadow DOM rules. The Next.js app owns page CSS, including overrides for widget markup in the document. The shared renderer reads the manifest, resolves SSR and release assets, then calls the widget once. It has no list of services, API keys or theme selectors.
 
 To use the packaged defaults, wrap the widget subtree once in your layout.
 
@@ -58,13 +58,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 }
 ```
 
-In the app stylesheet, include the theme after the base styles.
-
-```css
-@import "@reactedge/nextjs-adapter/theme.css";
-```
-
-Both named components and ReactEdgeWidget follow the same rules. Omit the provider to use only explicit runtime props and widget-owned shadow styles. Omit the theme import to keep the page styles under your own control.
+Both named components and ReactEdgeWidget follow the same rules. Omit the provider to use only explicit runtime props and widget-owned shadow styles.
 
 ### How runtime is selected
 
@@ -101,14 +95,14 @@ Generated runtime includes `context.storeCode`, `context.sku` and `context.categ
 
 ### How styles are applied
 
-- Release CSS comes from the manifest and loads independently of the optional theme. The adapter publishes it to public/reactedge and renders a stylesheet link.
-- [theme.css](theme.css) styles the server markup and ordinary DOM, including the menu, USP, FAQ and contact form. It uses site variables such as `--primary`, `--accent`, `--card` and `--typography-h3-size`. It includes the menu's 768px breakpoint and vocabulary trainer variables.
+- Release CSS comes from the manifest. The adapter publishes it to public/reactedge and renders a stylesheet link.
+- Keep layout, typography, responsive rules and ordinary widget selectors in the site stylesheets. For example, style the server-rendered heading in the page CSS so the provider can capture its font before mount. No adapter theme import is required.
 - Page selectors cannot reach inside a shadow root. For Google Reviews and Region Map, [styles.ts](src/integrations/styles.ts) reads the computed heading font before mount, falling back to the host. It sets a custom property on that host. After the widget mounts, the adapter adds the matching CSS to its open shadow root through adoptedStyleSheets. The root must exist when the mount function returns. Other widgets receive no injected CSS.
 - Use `?reactedge_mount=0` to inspect SSR and page styles alone. Remove it to verify the mounted widget and shadow styles.
 
 ### Adding a widget or service
 
-If a widget consumes a registered service, declare it in the contract. A new widget with its own styles and no services needs no provider changes. For a new service, add a factory with explicit public environment references in [runtime.ts](src/integrations/runtime.ts), document its contract name and test it. Add a fallback only for releases unable to declare requirements. Put ordinary selectors in the theme and add a shadow rule only when the widget uses a shadow root and needs an override. Check both SSR and mounted output.
+If a widget consumes a registered service, declare it in the contract. A new widget with its own styles and no services needs no provider changes. For a new service, add a factory with explicit public environment references in [runtime.ts](src/integrations/runtime.ts), document its contract name and test it. Add a fallback only for releases unable to declare requirements. Put ordinary selectors in the Next.js app stylesheet and add a shadow rule only when the widget uses a shadow root and needs an override. Check both SSR and mounted output.
 
 To replace a resolver for one subtree, provide `WidgetRuntimeContext` or `WidgetStyleContext` from `@reactedge/nextjs-adapter/client` inside the provider in a Client Component. The runtime callback receives the release name and contract. The style callback receives the release name and host element. Return a public runtime object or trusted CSS string respectively, or undefined to skip that concern.
 
