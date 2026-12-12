@@ -45,6 +45,10 @@ For a new widget, deploy its release at `release/source/<widget>/index.js` with 
 
 The adapter passes container, contract, bootstrap, runtime and hydrate to Widget. Use `?reactedge_mount=0` to inspect the server output alone.
 
+## Application styles
+
+Use the app stylesheet for light DOM markup. For an open shadow root, wrap the relevant subtree in a Client Component that provides `WidgetStyleContext` from `@reactedge/nextjs-adapter/client`. Its value is a function that receives the release widget name and host element immediately before mount. Return a trusted CSS string to apply after synchronous mount, or undefined to leave the widget alone. Without a provider, the adapter adds no shadow styles.
+
 ## Lower-level server API
 
 ```tsx

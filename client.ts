@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import type { WidgetManifest, WidgetSsrArtifact } from "./types";
 
 export type * from "./types";
+
+/** Optional application CSS for the open shadow root created by a widget. */
+export type WidgetStyleResolver = (widget: string, container: HTMLElement) => string | undefined;
+export const WidgetStyleContext = createContext<WidgetStyleResolver | null>(null);
 
 export function useWidgetManifest<T>(
     widget: string
