@@ -8,22 +8,44 @@ The package ships TypeScript. Configure Next.js to compile it and resolve widget
 
 ```ts
 import path from "node:path";
-import { releaseSourcePath } from "@reactedge/nextjs-adapter/config";
+import widgetAliases from "@reactedge/nextjs-adapter/widget-loaders";
 
 export default {
   transpilePackages: ["@reactedge/nextjs-adapter"],
   turbopack: {
     root: path.resolve(process.cwd(), ".."),
-    resolveAlias: {
-      "@reactedge/widget-*": path.relative(process.cwd(), path.join(releaseSourcePath, "*", "index.js")),
-    },
+    resolveAlias: widgetAliases(),
   },
 };
 ```
 
 Deploy the generated store at `../reactedge/<STORE_NAME>` relative to the app directory. The store name defaults to `reactedge`. The Node.js server reads manifests, SSR output and release/source assets from this store. It needs write access to `public/reactedge` when publishing CSS. Clear stale published CSS when switching releases.
 
-## Server components
+## Components
+
+Import components from a Next.js Server Component. Set up the manifest API route below before mounting widgets.
+
+```tsx
+import { Categoryfaq, ContactUs, ReactEdgeWidget } from "@reactedge/nextjs-adapter/components";
+
+export default function Page() {
+    return (
+        <>
+            <Categoryfaq entityId="integration" />
+            <ContactUs runtime={{ integrations: { cloudflare: { siteKey: "public-site-key" } } }} />
+            <ReactEdgeWidget widgetInstance="featured" />
+        </>
+    );
+}
+```
+
+Named components include Categoryfaq, ContactUs, GoogleReviews, Megamenu, RegionMap, Usp and Vocabularytrainer. ContactUs renders the Turnstile target. Vocabularytrainer accepts random, beginner, intermediate or advanced as its widgetInstance. Pass only public, serializable values to runtime.
+
+For a new widget, deploy its release at `release/source/<widget>/index.js` with a named `Widget` export. Provide `manifests/<instance>.json` with the widget name in `widget` and the configuration in `contract`. Use `<ReactEdgeWidget widgetInstance="..." />` with that instance name. Optional `entityId` selects the corresponding SSR artifact. Each widget loads on demand. Add `/.reactedge/` to the app's .gitignore and restart development or rebuild after adding bundles so the generated loader list is refreshed.
+
+The adapter passes container, contract, bootstrap, runtime and hydrate to Widget. Use `?reactedge_mount=0` to inspect the server output alone.
+
+## Lower-level server API
 
 ```tsx
 import { ReactEdgeStyles, WidgetResourceResolver } from "@reactedge/nextjs-adapter/server";
