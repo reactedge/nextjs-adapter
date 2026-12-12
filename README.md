@@ -4,14 +4,13 @@ Use ReactEdge widget releases in a Next.js 16 App Router app with React 19.
 
 Install with `pnpm add @reactedge/nextjs-adapter@github:reactedge/nextjs-adapter`. Pin a commit for reproducible deployments.
 
-The package ships TypeScript. Configure Next.js to compile it and resolve widget bundles from the store.
+The package ships compiled JavaScript and TypeScript declarations. Configure Turbopack to resolve widget bundles from the store.
 
 ```ts
 import path from "node:path";
 import widgetAliases from "@reactedge/nextjs-adapter/widget-loaders";
 
 export default {
-  transpilePackages: ["@reactedge/nextjs-adapter"],
   turbopack: {
     root: path.resolve(process.cwd(), ".."),
     resolveAlias: widgetAliases(),
@@ -72,3 +71,7 @@ Implement the routes used by your hooks with the server exports.
 | /api/reactedge/styles/[widget]/[cssFile] | `{ href }` from `new WidgetSourceFileReader(new AssetsReader(), new WidgetSourceFileWriter()).loadSourceFile(widget, cssFile)` |
 
 Restrict the styles route to published CSS filenames for the requested widget.
+
+## Development
+
+Run `npm ci --omit=peer` and `npm test` with Node.js 22. Edit files in `src/`. TypeScript generates JavaScript and declarations in `dist/`. Commit the generated files alongside source changes because GitHub archive installs use the repository contents directly. Run `npm pack` to rebuild and create a package containing the compiled exports.

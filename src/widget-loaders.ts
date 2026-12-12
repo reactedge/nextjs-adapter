@@ -1,9 +1,9 @@
-const fs = require("node:fs");
-const path = require("node:path");
-const { releaseSourcePath } = require("./config");
+import fs from "node:fs";
+import path from "node:path";
+import { releaseSourcePath } from "./config";
 
 // Turbopack needs literal imports to split each installed widget into its own chunk.
-module.exports = function widgetAliases() {
+function widgetAliases(): Record<string, string> {
     const directory = path.resolve(".reactedge");
     const file = path.join(directory, "loaders.js");
     const entries = fs.readdirSync(releaseSourcePath).sort()
@@ -19,4 +19,6 @@ module.exports = function widgetAliases() {
         "@reactedge/nextjs-loaders": "./.reactedge/loaders.js",
         "@reactedge/widget-*": path.relative(process.cwd(), path.join(releaseSourcePath, "*", "index.js")),
     };
-};
+}
+
+export = widgetAliases;

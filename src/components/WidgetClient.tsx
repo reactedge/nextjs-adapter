@@ -1,4 +1,3 @@
-/// <reference path="./loaders.d.ts" />
 "use client";
 
 import { useContext, useEffect, useRef } from "react";
