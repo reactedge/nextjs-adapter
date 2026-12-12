@@ -1,13 +1,14 @@
 "use client";
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WidgetStyleContext = void 0;
+exports.WidgetStyleContext = exports.WidgetRuntimeContext = void 0;
 exports.useWidgetManifest = useWidgetManifest;
 exports.useWidgetSSR = useWidgetSSR;
 exports.useWidgetStyles = useWidgetStyles;
 exports.applyWidgetStyles = applyWidgetStyles;
 exports.isWidgetMountDisabled = isWidgetMountDisabled;
 const react_1 = require("react");
+exports.WidgetRuntimeContext = (0, react_1.createContext)(null);
 exports.WidgetStyleContext = (0, react_1.createContext)(null);
 function useWidgetManifest(widget) {
     const [manifest, setManifest] = (0, react_1.useState)();

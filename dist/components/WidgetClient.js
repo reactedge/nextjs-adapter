@@ -7,6 +7,7 @@ const react_1 = require("react");
 const nextjs_loaders_1 = require("@reactedge/nextjs-loaders");
 const client_1 = require("../client");
 function WidgetClient({ widgetInstance, html, bootstrap, runtime }) {
+    const getRuntime = (0, react_1.useContext)(client_1.WidgetRuntimeContext);
     const getShadowCss = (0, react_1.useContext)(client_1.WidgetStyleContext);
     const ref = (0, react_1.useRef)(null);
     const mounted = (0, react_1.useRef)(false);
@@ -25,10 +26,11 @@ function WidgetClient({ widgetInstance, html, bootstrap, runtime }) {
         load().then(({ Widget }) => {
             if (cancelled || mounted.current)
                 return;
+            const resolvedRuntime = runtime ?? getRuntime?.(name, manifest.contract);
             const shadowCss = getShadowCss?.(name, container);
             // The widget owns this DOM subtree after hydration.
             mounted.current = true;
-            Widget({ container, contract: manifest.contract, bootstrap, runtime, hydrate: !!html });
+            Widget({ container, contract: manifest.contract, bootstrap, runtime: resolvedRuntime, hydrate: !!html });
             if (shadowCss)
                 (0, client_1.applyWidgetStyles)(container.shadowRoot, shadowCss);
         }).catch(error => {
@@ -36,6 +38,6 @@ function WidgetClient({ widgetInstance, html, bootstrap, runtime }) {
                 console.error(`Failed to mount ReactEdge widget "${name}"`, error);
         });
         return () => { cancelled = true; };
-    }, [manifest, widgetInstance, html, bootstrap, runtime, getShadowCss]);
+    }, [manifest, widgetInstance, html, bootstrap, runtime, getRuntime, getShadowCss]);
     return (0, jsx_runtime_1.jsx)("div", { ref: ref, dangerouslySetInnerHTML: { __html: html } });
 }

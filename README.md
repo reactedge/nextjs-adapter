@@ -31,7 +31,7 @@ export default function Page() {
     return (
         <>
             <Categoryfaq entityId="integration" />
-            <ContactUs runtime={{ integrations: { cloudflare: { siteKey: "public-site-key" } } }} />
+            <ContactUs />
             <ReactEdgeWidget widgetInstance="featured" />
         </>
     );
@@ -44,9 +44,73 @@ For a new widget, deploy its release at `release/source/<widget>/index.js` with 
 
 The adapter passes container, contract, bootstrap, runtime and hydrate to Widget. Use `?reactedge_mount=0` to inspect the server output alone.
 
-## Application styles
+## Widget integrations
 
-Use the app stylesheet for light DOM markup. For an open shadow root, wrap the relevant subtree in a Client Component that provides `WidgetStyleContext` from `@reactedge/nextjs-adapter/client`. Its value is a function that receives the release widget name and host element immediately before mount. Return a trusted CSS string to apply after synchronous mount, or undefined to leave the widget alone. Without a provider, the adapter adds no shadow styles.
+The optional integrations entry point owns the widget-specific runtime and Shadow DOM rules. The optional theme owns the page CSS. The shared renderer reads the manifest, resolves SSR and release assets, then calls the widget once. It has no list of services, API keys or theme selectors.
+
+To use the packaged defaults, wrap the widget subtree once in your layout.
+
+```tsx
+import { ReactEdgeProvider } from "@reactedge/nextjs-adapter/integrations";
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+    return <ReactEdgeProvider>{children}</ReactEdgeProvider>;
+}
+```
+
+In the app stylesheet, include the theme after the base styles.
+
+```css
+@import "@reactedge/nextjs-adapter/theme.css";
+```
+
+Both named components and ReactEdgeWidget follow the same rules. Omit the provider to use only explicit runtime props and widget-owned shadow styles. Omit the theme import to keep the page styles under your own control.
+
+### How runtime is selected
+
+The server reads the instance's SSR output and publishes its release CSS. The browser fetches the instance manifest. Its `widget` field identifies the release bundle. If absent, the adapter uses the instance name. At mount time the following rules apply in order.
+
+1. An explicit `runtime` prop replaces the entire generated object. The adapter does not merge it with defaults.
+2. With the provider, an array in `contract.integration.requires` selects the registered services. An empty array opts out. Unknown names are ignored.
+3. Without an array, the provider uses the release name to support older contracts. The fallback mappings are listed below.
+4. If nothing matches, the widget receives undefined for runtime. The manifest contract and SSR bootstrap are still passed through.
+
+For example, an instance named `enquiry` can select the Contact Us bundle and request only Turnstile.
+
+```json
+{
+  "widget": "contactus",
+  "contract": {
+    "integration": { "requires": ["cloudflare"] }
+  }
+}
+```
+
+This manifest excerpt omits the widget's normal data. Render it with `<ContactUs widgetInstance="enquiry" />`. The named wrapper also supplies the Turnstile target. The integration name selects a factory in [runtime.ts](src/integrations/runtime.ts) and its result appears under `runtime.integrations.cloudflare.siteKey`.
+
+| Requirement | Fallback bundles | Public build inputs and resulting fields |
+| --- | --- | --- |
+| cloudflare | contactus | NEXT_PUBLIC_CLOUDFLARE_KEY → siteKey |
+| googleMaps | googlereviews, regionmap | NEXT_PUBLIC_GOOGLE_API_KEY → apiKey and NEXT_PUBLIC_GOOGLE_PLACE_ID → placeId |
+| vocabularytrainerApi | vocabularytrainer | NEXT_PUBLIC_VOCABULARY_URL → baseUrl |
+| magentoGraphql | Explicit requirement only | NEXT_PUBLIC_MAGENTO_URL → api with trailing slashes removed and /graphql appended |
+
+Next.js embeds public inputs in browser JavaScript at build time. Rebuild after changing them. Use only public values, never credentials or Turnstile secrets. Filtering the object passed to a widget does not keep other public build values private. Missing inputs produce empty strings. Configure each service before using it.
+
+Generated runtime includes `context.storeCode`, `context.sku` and `context.category` from NEXT_PUBLIC_STORE_CODE, NEXT_PUBLIC_SKU and NEXT_PUBLIC_CATEGORY. The store code defaults to `default`. SKU and category default to empty strings. For page-specific context, pass a complete public runtime object. Mounted widgets do not update in place when props change.
+
+### How styles are applied
+
+- Release CSS comes from the manifest and loads independently of the optional theme. The adapter publishes it to public/reactedge and renders a stylesheet link.
+- [theme.css](theme.css) styles the server markup and ordinary DOM, including the menu, USP, FAQ and contact form. It uses site variables such as `--primary`, `--accent`, `--card` and `--typography-h3-size`. It includes the menu's 768px breakpoint and vocabulary trainer variables.
+- Page selectors cannot reach inside a shadow root. For Google Reviews and Region Map, [styles.ts](src/integrations/styles.ts) reads the computed heading font before mount, falling back to the host. It sets a custom property on that host. After the widget mounts, the adapter adds the matching CSS to its open shadow root through adoptedStyleSheets. The root must exist when the mount function returns. Other widgets receive no injected CSS.
+- Use `?reactedge_mount=0` to inspect SSR and page styles alone. Remove it to verify the mounted widget and shadow styles.
+
+### Adding a widget or service
+
+If a widget consumes a registered service, declare it in the contract. A new widget with its own styles and no services needs no provider changes. For a new service, add a factory with explicit public environment references in [runtime.ts](src/integrations/runtime.ts), document its contract name and test it. Add a fallback only for releases unable to declare requirements. Put ordinary selectors in the theme and add a shadow rule only when the widget uses a shadow root and needs an override. Check both SSR and mounted output.
+
+To replace a resolver for one subtree, provide `WidgetRuntimeContext` or `WidgetStyleContext` from `@reactedge/nextjs-adapter/client` inside the provider in a Client Component. The runtime callback receives the release name and contract. The style callback receives the release name and host element. Return a public runtime object or trusted CSS string respectively, or undefined to skip that concern.
 
 ## Lower-level server API
 
@@ -60,7 +124,7 @@ Render `<ReactEdgeStyles css={css} />` and pass the HTML and bootstrap data to y
 
 ## Client components
 
-Import `useWidgetManifest`, `useWidgetSSR`, `useWidgetStyles`, `isWidgetMountDisabled` and `applyWidgetStyles` from `@reactedge/nextjs-adapter/client`. Supply the widget runtime configuration in your app.
+Import `useWidgetManifest`, `useWidgetSSR`, `useWidgetStyles`, `isWidgetMountDisabled` and `applyWidgetStyles` from `@reactedge/nextjs-adapter/client`.
 
 Implement the routes used by your hooks with the server exports.
 

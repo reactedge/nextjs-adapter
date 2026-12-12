@@ -2,7 +2,7 @@
 
 import { useContext, useEffect, useRef } from "react";
 import { loaders } from "@reactedge/nextjs-loaders";
-import { WidgetStyleContext, applyWidgetStyles, isWidgetMountDisabled, useWidgetManifest } from "../client";
+import { WidgetRuntimeContext, WidgetStyleContext, applyWidgetStyles, isWidgetMountDisabled, useWidgetManifest } from "../client";
 
 type Props = {
     widgetInstance: string;
@@ -12,6 +12,7 @@ type Props = {
 };
 
 export function WidgetClient({ widgetInstance, html, bootstrap, runtime }: Props) {
+    const getRuntime = useContext(WidgetRuntimeContext);
     const getShadowCss = useContext(WidgetStyleContext);
     const ref = useRef<HTMLDivElement>(null);
     const mounted = useRef(false);
@@ -31,18 +32,19 @@ export function WidgetClient({ widgetInstance, html, bootstrap, runtime }: Props
         let cancelled = false;
         load().then(({ Widget }) => {
             if (cancelled || mounted.current) return;
+            const resolvedRuntime = runtime ?? getRuntime?.(name, manifest.contract);
             const shadowCss = getShadowCss?.(name, container);
 
             // The widget owns this DOM subtree after hydration.
             mounted.current = true;
-            Widget({ container, contract: manifest.contract, bootstrap, runtime, hydrate: !!html });
+            Widget({ container, contract: manifest.contract, bootstrap, runtime: resolvedRuntime, hydrate: !!html });
             if (shadowCss) applyWidgetStyles(container.shadowRoot, shadowCss);
         }).catch(error => {
             if (!cancelled) console.error(`Failed to mount ReactEdge widget "${name}"`, error);
         });
 
         return () => { cancelled = true; };
-    }, [manifest, widgetInstance, html, bootstrap, runtime, getShadowCss]);
+    }, [manifest, widgetInstance, html, bootstrap, runtime, getRuntime, getShadowCss]);
 
     return <div ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
 }
