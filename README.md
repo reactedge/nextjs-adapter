@@ -20,6 +20,8 @@ export default {
 
 Deploy the generated store at `../reactedge/<STORE_NAME>` relative to the app directory. The store name defaults to `reactedge`. The Node.js server reads manifests, SSR output and release/source assets from this store. It needs write access to `public/reactedge` when publishing CSS. Clear stale published CSS when switching releases.
 
+When Next.js loads its configuration, `widgetAliases()` copies images from the store's `assets/` tree into `public/assets/`, preserving widget paths such as `/assets/megamenu/book.png`. Reserve matching paths for the store and ensure the destination is writable. Unchanged files are skipped. Restart development or rebuild after changing images. Remove obsolete copies when retiring assets.
+
 ## Components
 
 Import components from a Next.js Server Component. Set up the manifest API route below before mounting widgets.

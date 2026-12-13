@@ -25,3 +25,34 @@ test("compiled client modules retain the React client directive", () => {
         assert.match(output, /^["']use client["'];/);
     }
 });
+
+test("widget aliases publish and refresh nested store images before Next.js starts", t => {
+    const root = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "reactedge-"));
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const app = path.join(root, "app");
+    const store = path.join(root, "reactedge", "demo");
+    fs.mkdirSync(app);
+    fs.mkdirSync(path.join(store, "release", "source"), { recursive: true });
+    const loader = require.resolve("@reactedge/nextjs-adapter/widget-loaders");
+    const publish = () => require("node:child_process").execFileSync(process.execPath,
+        ["-e", "require(process.argv[1])()", loader], { cwd: app, env: { ...process.env, STORE_NAME: "demo" } });
+
+    publish(); // Stores without images still work.
+    const source = path.join(store, "assets", "megamenu");
+    const output = path.join(app, "public", "assets", "megamenu", "book.png");
+    fs.mkdirSync(source, { recursive: true });
+    const bytes = Buffer.from([137, 80, 78, 71, 0, 255]);
+    fs.writeFileSync(path.join(source, "book.png"), bytes);
+    fs.writeFileSync(path.join(source, "private.json"), "{}");
+    publish();
+    assert.deepEqual(fs.readFileSync(output), bytes);
+    assert.deepEqual(fs.readdirSync(path.dirname(output)), ["book.png"]);
+
+    fs.utimesSync(output, 100, 100);
+    publish();
+    assert.equal(fs.statSync(output).mtimeMs, 100000);
+    const changed = Buffer.from(bytes).reverse();
+    fs.writeFileSync(path.join(source, "book.png"), changed);
+    publish();
+    assert.deepEqual(fs.readFileSync(output), changed);
+});
