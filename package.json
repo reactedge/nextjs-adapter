@@ -2,7 +2,10 @@
   "name": "@reactedge/nextjs-adapter",
   "version": "0.6.1",
   "description": "Load ReactEdge widget assets and SSR artifacts in Next.js",
-  "repository": "github:reactedge/nextjs-adapter",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reactedge/nextjs-adapter.git"
+  },
   "exports": {
     "./client": {
       "types": "./dist/client.d.ts",

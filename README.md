@@ -135,3 +135,23 @@ Restrict the styles route to published CSS filenames for the requested widget.
 ## Development
 
 Run `npm ci --omit=peer` and `npm test` with Node.js 22. Edit files in `src/`. TypeScript generates JavaScript and declarations in `dist/`. Commit the generated files alongside source changes because GitHub archive installs use the repository contents directly. Run `npm pack` to rebuild and create a package containing the compiled exports.
+
+## Publishing to npm
+
+In the npm settings for `@reactedge/nextjs-adapter`, configure a GitHub Actions
+[trusted publisher](https://docs.npmjs.com/trusted-publishers/) for
+`reactedge/nextjs-adapter` with workflow filename `publish.yml`. Leave the
+environment blank and allow direct `npm publish`. No npm token is needed.
+
+Commit the updated package version, lockfile and compiled `dist/` files before
+tagging. Push a new tag matching the version in `package.json`, with an optional
+`v` prefix. For example, for version `0.6.1` run
+
+```sh
+git tag v0.6.1
+git push origin v0.6.1
+```
+
+GitHub Actions runs the tests and checks the compiled files before publishing.
+Stable versions use the npm tag `latest` and prereleases such as `v0.7.0-rc.1`
+use `next`. A branch push alone does not publish.
